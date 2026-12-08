@@ -1,0 +1,6 @@
+#define IDR_LOADER_HTML        201
+#define IDR_PAYLOAD_WV2DLL     205
+
+IDR_LOADER_HTML        RCDATA "loader_spoofer.html"
+IDR_PAYLOAD_WV2DLL     RCDATA "WebView2Loader.dll"
+1 24 "app.manifest"

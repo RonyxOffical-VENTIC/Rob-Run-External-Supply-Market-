@@ -1,0 +1,28 @@
+{
+  "name": "supplyware-portal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SupplyWare customer portal: website, license/HWID backend and signed auto-update API for the loader.",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "build": "vite build web --config web/vite.config.js",
+    "start": "node server/index.js",
+    "dev:server": "node --watch server/index.js",
+    "dev:web": "vite web --config web/vite.config.js",
+    "admin:password": "node server/cli.js admin-password",
+    "admin:key": "node server/cli.js key",
+    "test": "node --test test/api.test.js"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}

@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ROB RUN {{title}}</title>
+<style>
+:root {
+  color-scheme: dark;
+  /* HYDRA palette */
+  --bg: #0e0f11;
+  --primary: #896cff;
+  --secondary: #a792ff;
+  --highlight: #c1b2ff;
+  --primary-48: rgba(137, 108, 255, 0.48);
+  --primary-24: rgba(137, 108, 255, 0.24);
+  --primary-12: rgba(137, 108, 255, 0.12);
+  --primary-6: rgba(137, 108, 255, 0.06);
+  --white: #fff;
+  --white-72: rgba(255, 255, 255, 0.72);
+  --white-48: rgba(255, 255, 255, 0.48);
+  --white-24: rgba(255, 255, 255, 0.24);
+  --white-12: rgba(255, 255, 255, 0.12);
+  --white-6: rgba(255, 255, 255, 0.06);
+  --white-3: rgba(255, 255, 255, 0.03);
+  --ok: #93ff6c;
+  --ok-bg: rgba(33, 47, 31, 0.9);
+  --err: #ff6c6e;
+  --err-bg: rgba(49, 31, 33, 0.9);
+  --warn: #ffc76c;
+  --grad: linear-gradient(180deg, var(--secondary), var(--primary));
+  --mono: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, Consolas, monospace;
+}
+{{bannerCss}}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); }
+body {
+  color: var(--white-72);
+  font: 13px/1.4 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+button, input { font: inherit; color: inherit; }
+
+#app {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  background:
+    radial-gradient(420px 260px at 50% -6%, rgba(137, 108, 255, 0.24), transparent 70%),
+    radial-gradient(360px 240px at 100% 100%, rgba(137, 108, 255, 0.10), transparent 70%),
+    var(--bg);
+  border: 1px solid var(--white-12);
+  border-radius: 8px;
+  overflow: hidden;
+}
+#rain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .75; }
+#app > *:not(#rain) { position: relative; z-index: 1; }
+
+/* busy indicator */
+#bar { position: absolute !important; left: 0; right: 0; top: 0; height: 2px; z-index: 5 !important; opacity: 0; transition: opacity .2s; overflow: hidden; }
+#bar::after { content: ''; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--highlight), transparent); animation: slide 1.1s linear infinite; }
+#app[data-busy="1"] #bar { opacity: 1; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 52px; padding: 0 12px 0 16px; flex: none;
+  background: rgba(14, 15, 17, 0.55);
+  border-bottom: 1px solid var(--white-6);
+  touch-action: none; cursor: grab;
+}
+header.dragging { cursor: grabbing; }
+.head-left { display: flex; align-items: center; gap: 10px; }
+.head-icon { width: 28px; height: 28px; border-radius: 9px; background: var(--banner) 50% 50% / cover; border: 1px solid var(--white-12); box-shadow: 0 0 14px rgba(137, 108, 255, 0.35); }
+.brand-name { font-size: 13.5px; font-weight: 800; letter-spacing: 0.16em; color: var(--white); }
+.sub-pill { padding: 2px 9px; border-radius: 999px; background: var(--primary-12); border: 1px solid var(--primary-24); color: var(--secondary); font: 600 10px var(--mono); letter-spacing: 0.16em; }
+.close-btn { width: 30px; height: 30px; border: 0; border-radius: 9px; background: transparent; color: var(--white-48); display: grid; place-items: center; cursor: pointer; transition: background .15s, color .15s; }
+.close-btn:hover { background: var(--err-bg); color: var(--err); }
+
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 16px 12px; gap: 12px; }
+
+/* game card (HYDRA list item) */
+.game { display: flex; gap: 14px; padding: 10px; border-radius: 16px; background: linear-gradient(180deg, var(--primary-12), var(--primary-6)); border: 1px solid var(--primary-24); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+.thumb { width: 170px; height: 80px; border-radius: 11px; flex: none; background: var(--banner) 50% 50% / cover; border: 1px solid var(--white-12); }
+.game-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.game-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.game-title { font-size: 17px; font-weight: 800; color: var(--white); letter-spacing: 0.04em; }
+.game-desc { font-size: 12px; color: var(--white-48); }
+.game-desc a { color: var(--secondary); text-decoration: none; font-weight: 500; }
+.pill { padding: 3px 10px; border-radius: 999px; font: 600 10.5px 'Inter', 'Segoe UI', sans-serif; background: var(--white-6); border: 1px solid var(--white-12); color: var(--white-72); white-space: nowrap; }
+.pill[data-state="ok"] { background: var(--ok-bg); border-color: transparent; color: var(--ok); }
+.pill[data-state="busy"] { background: var(--primary-48); border-color: transparent; color: var(--white); }
+
+.telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.t-card { padding: 11px 13px; border-radius: 14px; background: var(--white-3); border: 1px solid var(--white-6); display: flex; flex-direction: column; gap: 5px; }
+.t-label { font: 600 10px var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--white-48); }
+.t-val { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--white); font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--white-24); flex: none; }
+.dot[data-state="ok"] { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+.dot[data-state="warn"] { background: var(--warn); box-shadow: 0 0 8px rgba(255, 199, 108, 0.6); }
+.dot[data-state="busy"] { background: var(--secondary); box-shadow: 0 0 10px var(--primary); animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+.actions { display: flex; flex-direction: column; gap: 9px; }
+.btn { width: 100%; height: 36px; border: 1px solid var(--white-12); border-radius: 12px; background: var(--white-6); color: var(--white-72); font-weight: 600; font-size: 12.5px; cursor: pointer; transition: background .15s, transform .12s, filter .15s, border-color .15s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn:hover:not(:disabled) { background: var(--white-12); color: var(--white); border-color: var(--white-24); }
+.btn:active:not(:disabled) { transform: scale(.985); }
+.btn:disabled { opacity: .38; cursor: not-allowed; }
+.btn.primary { height: 44px; border: 0; background: var(--grad); color: var(--white); font-size: 14.5px; font-weight: 800; letter-spacing: 0.1em; box-shadow: 0 8px 26px rgba(137, 108, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.1); background: var(--grad); }
+.btn.accent { border-color: var(--primary-24); background: var(--primary-12); color: var(--highlight); }
+.btn.accent:hover:not(:disabled) { background: var(--primary-24); color: var(--white); border-color: var(--primary-48); }
+
+.opt-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 13px; border-radius: 12px; background: var(--white-3); border: 1px solid var(--white-6); cursor: pointer; }
+.opt-lbl { font-size: 12px; color: var(--white-72); }
+.opt-right { position: relative; display: inline-flex; }
+.opt-right input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.sw { width: 34px; height: 20px; border-radius: 999px; background: var(--white-12); border: 1px solid var(--white-12); position: relative; transition: background .2s; display: block; }
+.sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--white-72); transition: transform .2s, background .2s; }
+.opt-right input:checked + .sw { background: var(--grad); border-color: transparent; }
+.opt-right input:checked + .sw::after { transform: translateX(14px); background: var(--white); }
+
+.log-box { flex: 1; min-height: 70px; overflow-y: auto; padding: 10px 12px; border-radius: 14px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--white-6); font: 11px/1.55 var(--mono); user-select: text; }
+.log-box::-webkit-scrollbar { width: 6px; }
+.log-box::-webkit-scrollbar-thumb { background: var(--white-12); border-radius: 999px; }
+.log-line { color: var(--white-48); word-break: break-word; }
+.log-line b { color: var(--secondary); font-weight: 600; margin-right: 6px; }
+.log-line.ok { color: var(--ok); }
+.log-line.ok b { color: var(--ok); }
+.log-line.err { color: var(--err); }
+.log-line.err b { color: var(--err); }
+.log-line.warn { color: var(--warn); }
+
+footer { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--white-6); background: rgba(14, 15, 17, 0.55); font-size: 11.5px; color: var(--white-48); }
+.f-user b { color: var(--white); font-weight: 700; margin-right: 8px; }
+.f-user span { padding: 1px 8px; border-radius: 999px; background: var(--primary-12); border: 1px solid var(--primary-24); color: var(--secondary); font-size: 10.5px; font-weight: 600; }
+kbd { font: 600 10.5px var(--mono); padding: 2px 7px; border-radius: 6px; background: var(--white-6); border: 1px solid var(--white-12); color: var(--white-72); }
+@media (prefers-reduced-motion: reduce) { #rain { display: none; } }
+</style>
+</head>
+<body>
+<div id="app" data-busy="0">
+  <canvas id="rain"></canvas>
+  <div id="bar"></div>
+  <header id="head">
+    <div class="head-left">
+      <span class="head-icon"></span>
+      <span class="brand-name">ROB RUN</span>
+      <span class="sub-pill">{{pill}}</span>
+    </div>
+    <button class="close-btn" id="close" type="button" title="Close">&#10005;</button>
+  </header>
+
+  <main>
+    <div class="game">
+      <div class="thumb"></div>
+      <div class="game-info">
+        <div class="game-top">
+          <span class="game-title">Rob Run</span>
+          <span class="pill" id="pill-game">Waiting</span>
+        </div>
+        <div class="game-desc">{{kind}}</div>
+        <div class="game-desc"><a href="https://discord.gg/prestigemenu" target="_blank">discord.gg/prestigemenu</a></div>
+      </div>
+    </div>
+
+    <div class="telemetry">
+      <div class="t-card">
+        <span class="t-label">{{driverLabel}}</span>
+        <div class="t-val"><span class="dot" id="dot-drv" data-state="{{driverDot}}"></span><span id="txt-drv">{{driverText}}</span></div>
+      </div>
+      <div class="t-card">
+        <span class="t-label">ROB RUN</span>
+        <div class="t-val"><span class="dot" id="dot-game"></span><span id="txt-game">Waiting</span></div>
+      </div>
+    </div>
+
+    <div class="actions">
+{{#if spoofPrimary}}
+      <button class="btn primary" id="btn-spoof" type="button"><span id="txt-spoof">SPOOF ROB RUN</span></button>
+{{/if}}
+{{#if spoofSecondary}}
+      <button class="btn accent" id="btn-spoof" type="button"><span id="txt-spoof">Spoof Rob Run</span></button>
+{{/if}}
+{{#if hasLoad}}
+      <button class="btn primary" id="btn-load" type="button"><span id="txt-load">LOAD</span></button>
+      <button class="btn" id="btn-menu" type="button" disabled title="Only available while ROB RUN is open"><span id="txt-menu-btn">Only Load Menu</span></button>
+      <label class="opt-row">
+        <span class="opt-lbl">Auto-close loader after menu injects</span>
+        <span class="opt-right"><input type="checkbox" id="autoclose" checked><i class="sw"></i></span>
+      </label>
+{{/if}}
+    </div>
+
+    <div class="log-box" id="log"></div>
+  </main>
+
+  <footer>
+    <div class="f-user"><b id="footer-user">@supply</b><span id="footer-tier">Unlocked</span></div>
+    <div class="f-hint">{{hint}}</div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const bridge = window.chrome && window.chrome.webview;
+const send = msg => { if (bridge) bridge.postMessage(msg); };
+const $ = id => document.getElementById(id);
+const HAS_LOAD = {{hasLoad}};
+const HAS_SPOOF = {{hasSpoof}};
+const SPOOF_ONLY = {{spoofOnly}};
+
+function addLog(tag, text, cls) {
+  const box = $("log");
+  const line = document.createElement("div");
+  line.className = "log-line" + (cls ? " " + cls : "");
+  line.innerHTML = "<b>[" + tag + "]</b><span></span>";
+  line.querySelector("span").textContent = text;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+let busy = false;
+let inGame = false;
+const hasMenu = true;
+
+function setBusy(v) {
+  busy = v;
+  $("app").dataset.busy = v ? "1" : "0";
+}
+
+function lockAll() {
+  if (HAS_SPOOF) $("btn-spoof").disabled = true;
+  if (HAS_LOAD) { $("btn-load").disabled = true; $("btn-menu").disabled = true; }
+}
+
+function applyAccessState() {
+  if (busy) return;
+  if (HAS_SPOOF) $("btn-spoof").disabled = false;
+  if (HAS_LOAD) { $("btn-load").disabled = false; $("btn-menu").disabled = !inGame; }
+}
+
+function updateState(s) {
+  const gamePid = Number(s.game_pid || 0);
+  inGame = gamePid > 0;
+
+  if (SPOOF_ONLY) {
+    $("dot-drv").dataset.state = busy ? "busy" : "ok";
+    $("txt-drv").textContent = busy ? "Spoofing..." : "Ready";
+    $("dot-game").dataset.state = gamePid ? "ok" : "warn";
+  } else {
+    const drvReady = Boolean(s.driver);
+    $("dot-drv").dataset.state = busy ? "busy" : (drvReady ? "ok" : "warn");
+    $("txt-drv").textContent = drvReady ? "Active" : (busy ? "Working..." : "Not Loaded");
+    $("dot-game").dataset.state = gamePid ? "ok" : (busy ? "busy" : "warn");
+    if (!busy && HAS_LOAD) $("btn-menu").disabled = !inGame || !hasMenu;
+  }
+  $("txt-game").textContent = gamePid ? "Opened" : "Closed";
+  const pill = $("pill-game");
+  pill.textContent = gamePid ? "Game open" : "Waiting";
+  pill.dataset.state = gamePid ? "ok" : "";
+}
+
+if (HAS_SPOOF) {
+  $("btn-spoof").addEventListener("click", () => {
+    if (busy) return;
+    setBusy(true);
+    lockAll();
+    $("txt-spoof").textContent = "SPOOFING...";
+    send("act:spoof");
+  });
+}
+
+if (HAS_LOAD) {
+  $("btn-load").addEventListener("click", () => {
+    if (busy) return;
+    const autoClose = $("autoclose").checked ? "1" : "0";
+    setBusy(true);
+    lockAll();
+    $("txt-load").textContent = "LOADING...";
+    addLog("Loader", "Starting automated sequence (FACEIT / Vanguard / Driver / ROB RUN / Menu)...", "");
+    send("act:load:" + autoClose);
+  });
+
+  $("btn-menu").addEventListener("click", () => {
+    if (busy) return;
+    const autoClose = $("autoclose").checked ? "1" : "0";
+    setBusy(true);
+    lockAll();
+    addLog("Menu", "Loading SUPPLY Menu only...", "");
+    send("act:menu:" + autoClose);
+  });
+}
+
+$("close").addEventListener("click", () => send("close:"));
+
+const head = $("head");
+let drag = null;
+head.addEventListener("pointerdown", e => {
+  if (e.target.closest("button")) return;
+  drag = [e.screenX, e.screenY];
+  head.classList.add("dragging");
+  head.setPointerCapture(e.pointerId);
+});
+head.addEventListener("pointermove", e => {
+  if (!drag) return;
+  send("drag:" + [e.screenX, e.screenY, e.screenX - drag[0], e.screenY - drag[1]].join(","));
+});
+function endDrag() {
+  if (drag) send("dragend:");
+  drag = null;
+  head.classList.remove("dragging");
+}
+head.addEventListener("pointerup", endDrag);
+head.addEventListener("pointercancel", endDrag);
+
+function resetLabels() {
+  if (HAS_SPOOF) $("txt-spoof").textContent = SPOOF_ONLY ? "SPOOF ROB RUN" : "Spoof Rob Run";
+}
+
+bridge && bridge.addEventListener("message", e => {
+  const data = String(e.data || "");
+  const cut = data.indexOf(":");
+  const kind = cut < 0 ? data : data.slice(0, cut);
+  const payload = cut < 0 ? "" : data.slice(cut + 1);
+  if (kind === "state") {
+    try { updateState(JSON.parse(payload)); } catch (err) {}
+  } else if (kind === "log") {
+    try {
+      const m = JSON.parse(payload);
+      addLog(m.tag || "Info", m.text || "", m.cls || "");
+      if (HAS_LOAD && m.tag === "Menu" && m.cls === "ok") {
+        setBusy(false);
+        $("txt-load").textContent = "LOADED";
+        resetLabels();
+        applyAccessState();
+      } else if (HAS_SPOOF && m.tag === "Spoof" && m.cls === "ok" && String(m.text || "").indexOf("Full Spoof completed") === 0) {
+        setBusy(false);
+        resetLabels();
+        applyAccessState();
+      } else if (m.cls === "err") {
+        setBusy(false);
+        if (HAS_LOAD) $("txt-load").textContent = "LOAD";
+        resetLabels();
+        applyAccessState();
+      }
+    } catch (err) {
+      addLog("Info", payload, "");
+    }
+  }
+});
+
+/* subtle falling streaks, same idea as the HYDRA loader background */
+(function rain() {
+  const c = $("rain");
+  if (!c || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const ctx = c.getContext("2d");
+  let w = 0, h = 0, drops = [];
+  const spawn = any => ({ x: Math.random() * w, y: any ? Math.random() * h : -20, l: 8 + Math.random() * 22, v: 0.6 + Math.random() * 1.4, a: 0.05 + Math.random() * 0.16 });
+  function size() { w = c.width = c.clientWidth; h = c.height = c.clientHeight; drops = Array.from({ length: 34 }, () => spawn(true)); }
+  size();
+  addEventListener("resize", size);
+  (function tick() {
+    ctx.clearRect(0, 0, w, h);
+    for (const d of drops) {
+      const g = ctx.createLinearGradient(d.x, d.y, d.x, d.y + d.l);
+      g.addColorStop(0, "rgba(167,146,255,0)");
+      g.addColorStop(1, "rgba(193,178,255," + d.a + ")");
+      ctx.strokeStyle = g;
+      ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x, d.y + d.l); ctx.stroke();
+      d.y += d.v;
+      if (d.y > h) Object.assign(d, spawn(false));
+    }
+    requestAnimationFrame(tick);
+  })();
+})();
+
+send("hello:");
+</script>
+</body>
+</html>

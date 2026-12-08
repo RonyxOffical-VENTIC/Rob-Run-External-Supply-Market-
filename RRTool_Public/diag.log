@@ -1,0 +1,6 @@
+9504937 game_init: start
+9504937 game_init: module ok, runtime_load
+9504937 game_init: resolve BattleCharacterModel
+9518156 game_init: resolve BattleCameraModel
+9518156 game_init: entry_roots
+9533796 game_init: resolve_world_class

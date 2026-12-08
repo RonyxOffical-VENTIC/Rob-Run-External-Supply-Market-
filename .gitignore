@@ -1,0 +1,26 @@
+# IL2CPP dumps: several single files >100 MB (GitHub hard limit), ~3 GB total.
+# The derived offsets and the EAC research data under Tools/Reverse are kept.
+dumps/
+
+# Secrets and runtime state
+.env
+*.pem
+*.key
+*.pfx
+Portal/data/*.db
+Portal/data/*.db-shm
+Portal/data/*.db-wal
+portal-preview.err
+portal-preview.log
+
+# Build intermediates and debug symbols
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.exp
+*.tlog
+*.pch
+Thumbs.db
+desktop.ini
+*.swp

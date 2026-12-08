@@ -1,0 +1,28 @@
+9504937 init RSHIFT=0 INSERT=0 END=0 llhook=1 rawinput=1
+9507203 key id=1 src=hook act (age=9507203)
+9507203 RSHIFT menu=open
+9507203 key id=1 src=raw held, ignored
+9507218 key id=1 src=poll held, ignored
+9524671 key id=1 src=raw act (age=17453)
+9524671 RSHIFT menu=closed
+9524671 key id=1 src=poll held, ignored
+9533281 key id=1 src=hook act (age=8610)
+9533281 RSHIFT menu=open
+9533281 key id=1 src=raw held, ignored
+9533281 key id=1 src=poll held, ignored
+9533953 target process 'ROB RUN.exe' closed (timer) - shutting down
+4349406 init RSHIFT=0 INSERT=0 END=1 llhook=1 rawinput=1
+13708859 init RSHIFT=0 INSERT=0 END=1 llhook=1 rawinput=1
+13714250 key id=1 src=hook act (age=13714250)
+13714250 RSHIFT menu=open
+13714250 key id=1 src=raw held, ignored
+13714281 key id=1 src=poll held, ignored
+13716156 key id=1 src=hook act (age=1875)
+13716156 RSHIFT menu=closed
+13716156 key id=1 src=raw held, ignored
+13716171 key id=1 src=poll held, ignored
+13716484 key id=1 src=hook act (age=313)
+13716484 RSHIFT menu=open
+13716484 key id=1 src=raw held, ignored
+13716531 key id=1 src=poll held, ignored
+24562765 init RSHIFT=0 INSERT=0 END=1 llhook=1 rawinput=1

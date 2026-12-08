@@ -1,0 +1,10 @@
+#define IDR_PAYLOAD_OVERLAY    202
+#define IDR_PAYLOAD_MAPPER     203
+#define IDR_PAYLOAD_DRIVER     204
+#define IDR_PAYLOAD_WV2DLL     205
+
+IDR_PAYLOAD_OVERLAY    RCDATA "..\\..\\payloads\\RobRunPort.bin"
+IDR_PAYLOAD_MAPPER     RCDATA "..\\..\\payloads\\kd2.bin"
+IDR_PAYLOAD_DRIVER     RCDATA "..\\..\\payloads\\driver.sys"
+IDR_PAYLOAD_WV2DLL     RCDATA "..\\..\\payloads\\WebView2Loader.dll"
+1 24 "app.manifest"

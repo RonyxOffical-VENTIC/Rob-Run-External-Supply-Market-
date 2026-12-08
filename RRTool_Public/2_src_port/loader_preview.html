@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loader Design Preview</title>
+<style>
+:root {
+  color-scheme: dark;
+  /* Loader palette, kept from loader.html so the product stays one family. */
+  --bg: #0e0f11;
+  --primary: #896cff;
+  --secondary: #a792ff;
+  --highlight: #c1b2ff;
+  --white: #fff;
+  --white-72: rgba(255, 255, 255, 0.72);
+  --white-48: rgba(255, 255, 255, 0.48);
+  --white-24: rgba(255, 255, 255, 0.24);
+  --white-12: rgba(255, 255, 255, 0.12);
+  --white-6: rgba(255, 255, 255, 0.06);
+  --white-3: rgba(255, 255, 255, 0.03);
+  --ok: #93ff6c;
+  --err: #ff6c6e;
+  /* AVETRA accents */
+  --accent: #7e7ec1;
+  --muted: #727287;
+  --glow: rgba(163, 163, 255, 0.55);
+  --mono: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, Consolas, monospace;
+  --sans: 'Inter', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+
+  /* AVETRA geometry: WindowRounding 35, FrameRounding 10, rail 150 */
+  --win-w: 960px;
+  --win-h: 620px;
+  --win-r: 30px;
+  --frame-r: 12px;
+  --rail-w: 164px;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(900px 600px at 18% -10%, rgba(137, 108, 255, 0.14), transparent 60%),
+    radial-gradient(700px 500px at 92% 110%, rgba(126, 126, 193, 0.12), transparent 60%),
+    #07080a;
+  font-family: var(--sans);
+  color: var(--white);
+  display: grid;
+  place-items: center;
+  padding: 28px 16px;
+}
+
+/* --- preview chrome, not part of the loader ------------------------------ */
+.stage { display: grid; gap: 14px; justify-items: center; }
+.stage-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase;
+  color: var(--white-48);
+}
+.stage-bar b { color: var(--highlight); font-weight: 600; }
+.seg {
+  display: inline-flex; background: var(--white-6); border: 1px solid var(--white-12);
+  border-radius: 999px; padding: 3px; gap: 2px;
+}
+.seg button {
+  font: 600 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--white-48); background: none; border: 0; cursor: pointer;
+  padding: 7px 14px; border-radius: 999px; transition: .18s;
+}
+.seg button[aria-pressed="true"] { background: var(--primary); color: #0b0b12; }
+.seg button:hover:not([aria-pressed="true"]) { color: var(--white); }
+
+/* --- the loader window --------------------------------------------------- */
+.win {
+  width: var(--win-w); height: var(--win-h);
+  border-radius: var(--win-r);
+  background: linear-gradient(180deg, #121318 0%, var(--bg) 46%);
+  border: 1px solid var(--white-12);
+  box-shadow: 0 48px 120px -28px rgba(0, 0, 0, .92), 0 0 0 1px rgba(255, 255, 255, .02) inset;
+  position: relative; overflow: hidden;
+  display: grid; grid-template-columns: var(--rail-w) 1fr;
+}
+/* AVETRA's shadow circles bleeding in from the top corners. */
+.win::before, .win::after {
+  content: ""; position: absolute; top: -118px; width: 236px; height: 236px;
+  border-radius: 50%; background: var(--glow); filter: blur(72px);
+  opacity: .5; pointer-events: none;
+}
+.win::before { left: -60px; }
+.win::after { right: -60px; }
+
+/* rail */
+.rail {
+  position: relative; z-index: 1;
+  border-right: 1px solid var(--white-6);
+  padding: 22px 14px; display: flex; flex-direction: column; gap: 22px;
+  background: rgba(255, 255, 255, .012);
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
+.brand-mark {
+  width: 28px; height: 28px; border-radius: 9px; flex: none;
+  background: linear-gradient(145deg, var(--highlight), var(--primary));
+  box-shadow: 0 6px 18px -6px var(--primary);
+}
+.brand-text { display: grid; line-height: 1.15; }
+.brand-text b { font: 700 13px/1.15 var(--sans); letter-spacing: .04em; }
+.brand-text span { font: 500 9px/1.3 var(--mono); letter-spacing: .18em; color: var(--white-48); }
+
+.nav { display: grid; gap: 4px; }
+.nav a {
+  display: flex; align-items: center; gap: 10px; text-decoration: none;
+  padding: 10px 12px; border-radius: 10px;
+  font: 500 12px/1 var(--sans); color: var(--white-48); transition: .16s;
+}
+.nav a i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .5; }
+.nav a[aria-current] { background: var(--white-6); color: var(--white); }
+.nav a[aria-current] i { background: var(--accent); opacity: 1; }
+.nav a[data-locked] { opacity: .38; }
+.nav a:not([aria-current]):not([data-locked]):hover { color: var(--white-72); }
+
+.rail-foot { margin-top: auto; display: grid; gap: 9px; padding: 0 6px; }
+.rail-stat { display: flex; align-items: center; gap: 8px; font: 500 10px/1 var(--mono); color: var(--muted); letter-spacing: .08em; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot[data-s="ok"] { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.dot[data-s="warn"] { background: var(--highlight); box-shadow: 0 0 8px var(--highlight); }
+.build { font: 500 9px/1.4 var(--mono); color: rgba(255,255,255,.22); letter-spacing: .1em; }
+
+/* main */
+.main { position: relative; z-index: 1; display: grid; grid-template-rows: auto 1fr; }
+.titlebar {
+  display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+  padding: 14px 18px 0;
+}
+.tb-btn {
+  width: 28px; height: 28px; border-radius: 9px; border: 1px solid var(--white-12);
+  background: var(--white-3); color: var(--white-48); cursor: pointer;
+  font: 400 13px/1 var(--sans); display: grid; place-items: center; transition: .16s;
+}
+.tb-btn:hover { color: var(--white); border-color: var(--white-24); }
+.tb-btn.danger:hover { color: var(--err); border-color: rgba(255,108,110,.45); background: rgba(255,108,110,.08); }
+
+.pane { padding: 10px 56px 34px; display: grid; grid-template-columns: 1fr 232px; gap: 40px; align-content: center; }
+
+.lede { margin: 0 0 26px; font: 600 21px/1.35 var(--sans); letter-spacing: -.01em; }
+.lede .swap { color: var(--accent); cursor: pointer; text-decoration: none; border-bottom: 1px solid transparent; transition: .16s; }
+.lede .swap:hover { color: var(--highlight); border-bottom-color: currentColor; }
+
+form { display: grid; gap: 14px; max-width: 390px; }
+.field { position: relative; }
+.field input {
+  width: 100%; height: 56px; padding: 22px 16px 8px;
+  border-radius: var(--frame-r); border: 1px solid var(--white-12);
+  background: var(--white-3); color: var(--white);
+  font: 500 13px/1 var(--sans); outline: none; transition: .16s;
+}
+.field input::placeholder { color: transparent; }
+.field label {
+  position: absolute; left: 17px; top: 19px; pointer-events: none;
+  font: 500 13px/1 var(--sans); color: var(--white-48); transition: .14s ease;
+}
+.field input:focus { border-color: var(--accent); background: rgba(126,126,193,.08); }
+.field input:focus + label,
+.field input:not(:placeholder-shown) + label {
+  top: 9px; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase;
+  font-family: var(--mono); color: var(--accent);
+}
+.field .reveal {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  width: 34px; height: 34px; border-radius: 9px; border: 0; cursor: pointer;
+  background: none; color: var(--white-48); font: 500 10px/1 var(--mono); letter-spacing: .1em;
+}
+.field .reveal:hover { color: var(--white); }
+
+.submit {
+  height: 56px; border: 0; border-radius: var(--frame-r); cursor: pointer;
+  background: linear-gradient(180deg, var(--secondary), var(--primary));
+  color: #0b0b12; font: 700 13px/1 var(--sans); letter-spacing: .02em;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  box-shadow: 0 14px 34px -14px var(--primary); transition: .16s;
+}
+.submit:hover { filter: brightness(1.07); transform: translateY(-1px); }
+.submit:active { transform: translateY(0); }
+.submit .arrow { font-size: 15px; line-height: 1; }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 2px; }
+.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font: 500 11.5px/1 var(--sans); color: var(--white-48); }
+.check input { appearance: none; width: 15px; height: 15px; border-radius: 5px; border: 1px solid var(--white-24); background: var(--white-3); cursor: pointer; display: grid; place-items: center; }
+.check input:checked { background: var(--primary); border-color: var(--primary); }
+.check input:checked::after { content: "✓"; font-size: 10px; color: #0b0b12; font-weight: 700; }
+.link { font: 500 11.5px/1 var(--sans); color: var(--muted); text-decoration: none; }
+.link:hover { color: var(--accent); }
+
+/* right column */
+.aside { display: grid; align-content: center; gap: 14px; }
+.note {
+  border: 1px solid var(--white-6); border-radius: 14px; padding: 14px;
+  background: var(--white-3); font: 500 11px/1.6 var(--sans); color: var(--muted);
+}
+.note b { color: var(--accent); font-weight: 600; }
+.note .hd { display: block; font: 600 9px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--white-48); margin-bottom: 8px; }
+.plan { display: grid; gap: 7px; }
+.plan div { display: flex; justify-content: space-between; font: 500 11px/1 var(--mono); color: var(--white-48); }
+.plan div span:last-child { color: var(--white-72); }
+
+.hint { grid-column: 1 / -1; margin: 22px 0 0; font: 500 11px/1 var(--sans); color: var(--muted); text-align: center; }
+.hint b { color: var(--accent); font-weight: 600; }
+
+[hidden] { display: none !important; }
+
+@media (max-width: 1040px) {
+  :root { --win-w: 100%; --win-h: auto; }
+  .win { grid-template-columns: 1fr; }
+  .rail { border-right: 0; border-bottom: 1px solid var(--white-6); }
+  .rail-foot { margin-top: 0; }
+  .pane { grid-template-columns: 1fr; padding: 10px 24px 28px; gap: 24px; }
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="stage-bar">
+    <span>Loader shell</span><b>960 × 620</b>
+    <span>· menu is 1080 × 690</span>
+    <div class="seg" role="group" aria-label="Screen">
+      <button type="button" id="tab-login" aria-pressed="true">Sign in</button>
+      <button type="button" id="tab-signup" aria-pressed="false">Sign up</button>
+    </div>
+  </div>
+
+  <div class="win">
+    <nav class="rail">
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <div class="brand-text"><b>SUPPLY</b><span>ROB RUN</span></div>
+      </div>
+      <div class="nav">
+        <a href="#" aria-current="page"><i></i>Account</a>
+        <a href="#" data-locked><i></i>Products</a>
+        <a href="#" data-locked><i></i>Launch</a>
+        <a href="#" data-locked><i></i>Settings</a>
+      </div>
+      <div class="rail-foot">
+        <div class="rail-stat"><span class="dot" data-s="ok"></span>Auth server</div>
+        <div class="rail-stat"><span class="dot" data-s="warn"></span>Driver idle</div>
+        <div class="build">v0.7.2 · 4072</div>
+      </div>
+    </nav>
+
+    <div class="main">
+      <div class="titlebar">
+        <button class="tb-btn" type="button" title="Minimise">&#8211;</button>
+        <button class="tb-btn danger" type="button" title="Close">&#10005;</button>
+      </div>
+
+      <!-- SIGN IN -->
+      <div class="pane" id="pane-login">
+        <div>
+          <h1 class="lede">Login to continue or <a class="swap" href="#" data-go="signup">sign up</a></h1>
+          <form onsubmit="return false">
+            <div class="field">
+              <input id="l-user" type="text" placeholder=" " autocomplete="username">
+              <label for="l-user">Login</label>
+            </div>
+            <div class="field">
+              <input id="l-pass" type="password" placeholder=" " autocomplete="current-password">
+              <label for="l-pass">Password</label>
+              <button class="reveal" type="button" data-reveal="l-pass">SHOW</button>
+            </div>
+            <div class="row">
+              <label class="check"><input type="checkbox" checked>Remember me</label>
+              <a class="link" href="#">Lost access?</a>
+            </div>
+            <button class="submit" type="submit">Continue <span class="arrow">&#8594;</span></button>
+          </form>
+        </div>
+        <aside class="aside">
+          <div class="note">
+            <span class="hd">Status</span>
+            Session is bound to this machine. One seat, one HWID.
+          </div>
+          <div class="note">
+            <span class="hd">Subscription</span>
+            <div class="plan">
+              <div><span>Plan</span><span>—</span></div>
+              <div><span>Expires</span><span>—</span></div>
+              <div><span>Seats</span><span>—</span></div>
+            </div>
+          </div>
+        </aside>
+        <p class="hint">Disable <b>Firewall</b> before continuing</p>
+      </div>
+
+      <!-- SIGN UP -->
+      <div class="pane" id="pane-signup" hidden>
+        <div>
+          <h1 class="lede">Register to continue or <a class="swap" href="#" data-go="login">sign in</a></h1>
+          <form onsubmit="return false">
+            <div class="field">
+              <input id="s-user" type="text" placeholder=" " autocomplete="username">
+              <label for="s-user">Login</label>
+            </div>
+            <div class="field">
+              <input id="s-pass" type="password" placeholder=" " autocomplete="new-password">
+              <label for="s-pass">Enter password</label>
+              <button class="reveal" type="button" data-reveal="s-pass">SHOW</button>
+            </div>
+            <div class="field">
+              <input id="s-key" type="password" placeholder=" " autocomplete="off">
+              <label for="s-key">Key</label>
+              <button class="reveal" type="button" data-reveal="s-key">SHOW</button>
+            </div>
+            <div class="row">
+              <label class="check"><input type="checkbox">I accept the terms</label>
+              <a class="link" href="#">Where is my key?</a>
+            </div>
+            <button class="submit" type="submit">Create account <span class="arrow">&#8594;</span></button>
+          </form>
+        </div>
+        <aside class="aside">
+          <div class="note">
+            <span class="hd">Your key</span>
+            The key from your order e-mail. It is consumed once and binds the
+            account to this machine.
+          </div>
+          <div class="note">
+            <span class="hd">Need one?</span>
+            Keys are issued on purchase. <b>discord.gg/prestigemenu</b>
+          </div>
+        </aside>
+        <p class="hint">Disable <b>Firewall</b> before continuing</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var login = document.getElementById('pane-login');
+  var signup = document.getElementById('pane-signup');
+  var tabLogin = document.getElementById('tab-login');
+  var tabSignup = document.getElementById('tab-signup');
+
+  function show(which) {
+    var toSignup = which === 'signup';
+    login.hidden = toSignup;
+    signup.hidden = !toSignup;
+    tabLogin.setAttribute('aria-pressed', String(!toSignup));
+    tabSignup.setAttribute('aria-pressed', String(toSignup));
+  }
+  tabLogin.addEventListener('click', function () { show('login'); });
+  tabSignup.addEventListener('click', function () { show('signup'); });
+  document.querySelectorAll('[data-go]').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); show(a.dataset.go); });
+  });
+  document.querySelectorAll('[data-reveal]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = document.getElementById(b.dataset.reveal);
+      var hidden = f.type === 'password';
+      f.type = hidden ? 'text' : 'password';
+      b.textContent = hidden ? 'HIDE' : 'SHOW';
+    });
+  });
+})();
+</script>
+</body>
+</html>
